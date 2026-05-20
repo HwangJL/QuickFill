@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI识别回填表单</title>
+    <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+    <div class="container">
+        <header class="header">
+            <h1>🤖 AI识别回填表单</h1>
+            <button id="settingsBtn" class="settings-btn" title="设置">⚙️</button>
+        </header>
+
+        <main class="main-content">
+            <div id="homePage" class="page active">
+                <div class="welcome-section">
+                    <p class="subtitle">选择输入方式开始智能识别</p>
+                </div>
+
+                <div class="input-options">
+                    <div class="option-card" id="imageOption">
+                        <div class="option-icon">🖼️</div>
+                        <h3>图片识别</h3>
+                        <p>上传清晰或模糊的图片，自动识别其中的文字和信息</p>
+                        <span class="supported-formats">支持：JPG、PNG、GIF、PDF（≤10MB）</span>
+                    </div>
+
+                    <div class="option-card" id="textOption">
+                        <div class="option-icon">📝</div>
+                        <h3>文本识别</h3>
+                        <p>粘贴文本内容，AI自动提取关键信息</p>
+                        <span class="supported-formats">支持：纯文本、网页内容、Excel复制内容</span>
+                    </div>
+                </div>
+
+                <div class="quick-actions">
+                    <button id="historyBtn" class="action-btn secondary">
+                        📋 历史记录
+                    </button>
+                    <button id="helpBtn" class="action-btn secondary">
+                        ❓ 帮助中心
+                    </button>
+                </div>
+            </div>
+
+            <div id="imagePage" class="page">
+                <div class="page-header">
+                    <button class="back-btn" data-page="home">← 返回</button>
+                    <h2>图片识别</h2>
+                </div>
+
+                <div class="upload-area" id="uploadArea">
+                    <div class="upload-content">
+                        <div class="upload-icon">📁</div>
+                        <p class="upload-text">拖拽图片到此处或点击上传</p>
+                        <p class="upload-hint">支持多张图片上传</p>
+                        <input type="file" id="fileInput" accept="image/*,.pdf" multiple hidden>
+                        <button id="selectFileBtn" class="upload-btn">选择文件</button>
+                    </div>
+                </div>
+
+                <div id="previewArea" class="preview-area is-hidden">
+                    <div class="preview-header">
+                        <h3>已上传图片 (<span id="imageCount">0</span>)</h3>
+                        <button id="addMoreBtn" class="add-more-btn">+ 继续添加</button>
+                    </div>
+                    <div id="imageList" class="image-list"></div>
+                </div>
+
+                <div class="action-buttons">
+                    <button id="clearImagesBtn" class="action-btn danger is-hidden">清空图片</button>
+                    <button id="startImageRecognitionBtn" class="action-btn primary is-hidden" disabled>开始识别</button>
+                </div>
+            </div>
+
+            <div id="textPage" class="page">
+                <div class="page-header">
+                    <button class="back-btn" data-page="home">← 返回</button>
+                    <h2>文本识别</h2>
+                </div>
+
+                <div class="text-input-area">
+                    <textarea id="textInput" placeholder="请粘贴需要识别的文本..."></textarea>
+                    <div class="text-stats">
+                        <span id="charCount">0</span> 字符
+                    </div>
+                </div>
+
+                <div class="action-buttons">
+                    <button id="clearTextBtn" class="action-btn danger">清空文本</button>
+                    <button id="startTextRecognitionBtn" class="action-btn primary" disabled>开始识别</button>
+                </div>
+            </div>
+
+            <div id="configPage" class="page">
+                <div class="page-header">
+                    <button class="back-btn" data-page="home">← 返回</button>
+                    <h2>AI服务配置</h2>
+                </div>
+
+                <div class="config-form">
+                    <div class="form-group">
+                        <label for="aiProvider">AI服务提供商</label>
+                        <select id="aiProvider">
+                            <option value="">请选择服务商</option>
+                            <option value="openai">OpenAI (GPT-4 Vision)</option>
+                            <option value="anthropic">Anthropic (Claude)</option>
+                            <option value="baidu">百度文心一言</option>
+                            <option value="tencent">腾讯混元</option>
+                            <option value="alibaba">阿里云通义千问</option>
+                            <option value="custom">其他 (自定义API)</option>
+                        </select>
+                    </div>
+
+                    <div id="customApiConfig" class="custom-api-config is-hidden">
+                        <div class="form-group">
+                            <label for="apiBaseUrl">API调用地址</label>
+                            <input type="text" id="apiBaseUrl" placeholder="例如：https://api.example.com/v1/chat/completions">
+                        </div>
+                        <div class="form-group">
+                            <label for="apiModel">模型名称 <span class="optional">(可选)</span></label>
+                            <input type="text" id="apiModel" placeholder="例如：gpt-4o、deepseek-chat">
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="apiKey">API Key</label>
+                        <input type="password" id="apiKey" placeholder="请输入您的API Key">
+                        <button id="toggleApiKeyVisibility" class="toggle-visibility">👁️</button>
+                    </div>
+
+                    <div id="additionalConfig" class="additional-config is-hidden">
+                        <div class="form-group">
+                            <label for="apiSecret">API Secret <span class="optional">(部分服务商需要)</span></label>
+                            <input type="password" id="apiSecret" placeholder="请输入API Secret">
+                        </div>
+                    </div>
+
+                    <div class="config-actions">
+                        <button id="testConnectionBtn" class="action-btn secondary">🔗 测试连接</button>
+                        <button id="saveConfigBtn" class="action-btn primary">💾 保存配置</button>
+                    </div>
+
+                    <div id="configStatus" class="config-status is-hidden"></div>
+
+                    <div class="config-tips">
+                        <h4>💡 使用说明</h4>
+                        <ul>
+                            <li>配置您的AI服务API密钥以启用识别功能</li>
+                            <li>API密钥将使用AES-256加密存储在本地</li>
+                            <li>不会上传您的API密钥到任何服务器</li>
+                            <li>推荐使用OpenAI或Anthropic的服务以获得最佳识别效果</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+
+            <div id="previewPage" class="page">
+                <div class="page-header">
+                    <button class="back-btn" data-page="home">← 返回</button>
+                    <h2>匹配结果</h2>
+                </div>
+
+                <div class="preview-summary" id="matchSummary"></div>
+
+                <div class="preview-content">
+                    <div class="match-section">
+                        <h4 class="match-section-title">📋 页面表单字段</h4>
+                        <div id="formFieldsList" class="form-fields-list"></div>
+                    </div>
+
+                    <div class="match-section">
+                        <h4 class="match-section-title">✅ 已匹配字段</h4>
+                        <div id="matchedFields" class="matched-fields"></div>
+                    </div>
+
+                    <div class="match-section">
+                        <h4 class="match-section-title">⚠️ 未匹配字段</h4>
+                        <div id="unmatchedFields" class="unmatched-fields"></div>
+                    </div>
+                </div>
+
+                <div class="preview-actions">
+                    <button id="reRecognizeBtn" class="action-btn secondary">🔄 重新识别</button>
+                    <button id="confirmFillBtn" class="action-btn primary">✓ 确认回填</button>
+                </div>
+            </div>
+
+            <div id="historyPage" class="page">
+                <div class="page-header">
+                    <button class="back-btn" data-page="home">← 返回</button>
+                    <h2>历史记录</h2>
+                </div>
+
+                <div id="historyList" class="history-list">
+                    <div class="empty-state">
+                        <p>暂无历史记录</p>
+                    </div>
+                </div>
+            </div>
+
+            <div id="historyDetailPage" class="page">
+                <div class="page-header">
+                    <button class="back-btn" data-page="history">← 返回</button>
+                    <h2>识别详情</h2>
+                </div>
+
+                <div class="history-detail-content">
+                    <div class="detail-section">
+                        <h4 class="detail-section-title">原始输入</h4>
+                        <div id="historyOriginalContent" class="detail-original-content"></div>
+                    </div>
+
+                    <div class="detail-section">
+                        <h4 class="detail-section-title">识别结果</h4>
+                        <div id="historyRecognizedFields" class="detail-recognized-fields"></div>
+                    </div>
+
+                    <div class="detail-section">
+                        <h4 class="detail-section-title">未匹配字段</h4>
+                        <div id="historyUnmatchedFields" class="detail-unmatched-fields"></div>
+                    </div>
+                </div>
+
+                <div class="detail-actions">
+                    <button id="historyRefillBtn" class="action-btn primary">✓ 重新回填</button>
+                    <button id="historyDeleteBtn" class="action-btn danger">🗑️ 删除记录</button>
+                </div>
+            </div>
+
+            <div id="helpPage" class="page">
+                <div class="page-header">
+                    <button class="back-btn" data-page="home">← 返回</button>
+                    <h2>帮助中心</h2>
+                </div>
+
+                <div class="help-content">
+                    <section class="help-section">
+                        <h3>🎯 如何使用</h3>
+                        <ol>
+                            <li>首先在「设置」中配置您的AI服务API密钥</li>
+                            <li>打开需要填写表单的网页</li>
+                            <li>点击扩展图标，选择图片上传或文本粘贴</li>
+                            <li>点击「开始识别」，AI将自动提取信息</li>
+                            <li>核对识别结果，点击「确认回填」</li>
+                        </ol>
+                    </section>
+
+                    <section class="help-section">
+                        <h3>📸 图片识别</h3>
+                        <p>支持上传清晰或模糊的图片，AI将：</p>
+                        <ul>
+                            <li>识别图片中的文字内容</li>
+                            <li>理解图片中的表格、表单结构</li>
+                            <li>提取关键信息（姓名、电话、地址等）</li>
+                        </ul>
+                    </section>
+
+                    <section class="help-section">
+                        <h3>📝 文本识别</h3>
+                        <p>支持粘贴各种文本内容：</p>
+                        <ul>
+                            <li>纯文本内容</li>
+                            <li>从网页复制的内容</li>
+                            <li>从Excel复制的数据</li>
+                            <li>批量多条信息</li>
+                        </ul>
+                    </section>
+
+                    <section class="help-section">
+                        <h3>🔐 安全与隐私</h3>
+                        <ul>
+                            <li>您的图片和文本仅用于本次识别</li>
+                            <li>API密钥使用AES-256加密存储</li>
+                            <li>不会上传任何数据到第三方服务器</li>
+                        </ul>
+                    </section>
+                </div>
+            </div>
+
+            <div id="loadingPage" class="page">
+                <div class="loading-content">
+                    <div class="spinner"></div>
+                    <p class="loading-text">AI正在识别中...</p>
+                    <p class="loading-hint">请稍候，不要关闭页面</p>
+                </div>
+            </div>
+
+            <div id="errorPage" class="page">
+                <div class="error-content">
+                    <div class="error-icon">❌</div>
+                    <h3 id="errorTitle">识别失败</h3>
+                    <p id="errorMessage" class="error-message"></p>
+                    <div class="error-actions">
+                        <button id="retryBtn" class="action-btn primary">🔄 重试</button>
+                        <button id="errorBackBtn" class="action-btn secondary">← 返回</button>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script src="popup.js"></script>
+</body>
+</html>

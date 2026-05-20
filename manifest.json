@@ -1,0 +1,35 @@
+{
+  "manifest_version": 3,
+  "name": "通用型AI识别回填表单",
+  "version": "1.0.0",
+  "description": "通过AI智能识别图片和文本内容，自动回填至网页表单，提升表单填写效率",
+  "permissions": [
+    "activeTab",
+    "storage",
+    "scripting",
+    "tabs"
+  ],
+  "host_permissions": [
+    "https://*/*",
+    "http://*/*"
+  ],
+  "action": {
+    "default_popup": "popup/popup.html"
+  },
+  "background": {
+    "service_worker": "background/background.js"
+  },
+  "content_scripts": [
+    {
+      "matches": ["https://*/*", "http://*/*"],
+      "js": ["content/formScanner.js", "content/formFiller.js", "content/fieldMatcher.js"],
+      "run_at": "document_idle"
+    }
+  ],
+  "web_accessible_resources": [
+    {
+      "resources": ["content/*.js"],
+      "matches": ["https://*/*", "http://*/*"]
+    }
+  ]
+}
